@@ -1,0 +1,25 @@
+[package]
+name = "maximal-reasons"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "The tableau that enumerates the maximal reasons of one decision of a tree ensemble"
+publish = false
+
+# The program has no dependency.
+[dependencies]
+
+# The program in a page of the browser.
+[workspace]
+members = ["web"]
+
+# The counters of a run are checked in every build. The rest is for speed: no answer depends on it.
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# The tests make many runs: they are compiled with optimisation.
+[profile.test]
+opt-level = 3

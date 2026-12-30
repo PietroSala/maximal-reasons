@@ -1,0 +1,13 @@
+[package]
+name = "maximal-reasons-web"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "The program in a page of the browser"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+maximal-reasons = { path = ".." }
