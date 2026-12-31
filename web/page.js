@@ -20,7 +20,6 @@ const tag = (name, attributes, inside = '') =>
 const WINE = 'fixed acidity, volatile acidity, citric acid, residual sugar, chlorides, free sulfur dioxide, '
   + 'total sulfur dioxide, density, pH, sulphates, alcohol';
 const FEATURES = {
-  'running-example': 'x1, x2',
   bupa: 'Mcv, Alkphos, Sgpt, Sgot, Gammagt, Drinks',
   glass: 'RI, Na, Mg, Al, Si, K, Ca, Ba, Fe',
   glass2: 'refractive index, sodium, magnesium, aluminum, silicon, potassium, calcium, barium, iron',
@@ -36,7 +35,6 @@ const FEATURES = {
 };
 // The classes, where the file of the dataset has only a number for them and the number has a meaning.
 const CLASSES = {
-  'running-example': ['A', 'B'],
   haberman: ['survived 5 years', 'died within 5 years'],
   iris: ['setosa', 'versicolor', 'virginica'],
   pima: ['no diabetes', 'diabetes'],
@@ -47,8 +45,7 @@ const KINDS = {
   boosted: ['boosted', 'boosted trees'],
 };
 const ORDERS = {
-  commitment: ['Commitment child', 'the reasons that cross the threshold first. Certificates come early: '
-    + 'this is the order of the paper'],
+  commitment: ['Commitment child', 'the reasons that cross the threshold first. Certificates come early'],
   renunciation: ['Renunciation child', 'the other reasons first. Reasons are found, and the certificates '
     + 'come at the end'],
   drawn: ['A child drawn at random', 'a coin at every split'],
@@ -56,12 +53,11 @@ const ORDERS = {
 const STOPS = [100, 1000, 10000, 100000, 1000000];
 
 const asked = { dataset: 'iris', kind: 'hard', depth: 3, size: 20, sample: 1, order: 'commitment', stop: 10000 };
-const descriptions = new Map();    // what was counted of each ensemble of the paper, by its name
+const descriptions = new Map();    // what was counted of each ensemble of the repository, by its name
 let own = null;                    // the file that the reader has opened: its name and its lines
 let run = null;                    // the run on the page
 const view = { features: [], ends: {}, sort: 'found', page: 0, reason: null, tree: 0 };
 
-const isExample = ({ dataset }) => dataset === 'running-example';
 const isOwn = ({ dataset }) => dataset === 'own';
 const ensemble = ({ dataset, kind, depth, size }) => [dataset, kind, depth, size].join('.');
 
@@ -82,7 +78,6 @@ async function lines(path) {
 /** The text of an instance, as `scripts/ensembles.py` writes it. */
 async function instance(choice) {
   if (isOwn(choice)) return own.lines[choice.sample - 1];
-  if (isExample(choice)) return (await lines('../small/instances/fixed.jsonl'))[0];
   const [model, ...samples] = await lines(`../ensembles/${ensemble(choice)}.jsonl.gz`);
   const sample = samples[choice.sample - 1], at = sample.indexOf(',"cells":');
   return sample.slice(0, at) + ',' + model.slice(1, -1) + sample.slice(at);
@@ -106,8 +101,7 @@ function facts(text, choice) {
     unit: boosted ? 2 ** about.scale_bits : 1,
     names: thresholds.map((_, j) => names?.[j] ?? `x${j + 1}`),
     classes: CLASSES[choice.dataset] ?? about?.classes ?? leaves[0].map((_, c) => classes?.[c] ?? `${c + 1}`),
-    title: isExample(choice) ? 'The running example'
-      : isOwn(choice) ? `${own.name}, line ${choice.sample}` : `${choice.dataset}, sample ${choice.sample}`,
+    title: isOwn(choice) ? `${own.name}, line ${choice.sample}` : `${choice.dataset}, sample ${choice.sample}`,
     training: about && `${KINDS[choice.kind][1]}, depth ${choice.depth}, ${choice.size} ${boosted ? 'rounds' : 'trees'}`,
   };
 }
@@ -190,10 +184,7 @@ function form() {
   $('l-size').textContent = asked.kind === 'boosted' ? 'Rounds' : 'Trees';
 
   let samples;
-  if (isExample(asked)) {
-    $('about').textContent = 'The running example of the paper: 3 trees, 2 features, 4 thresholds.';
-    samples = ['1 · class A'];
-  } else if (isOwn(asked)) {
+  if (isOwn(asked)) {
     $('about').textContent = `${own.name}: ${many(own.lines.length, 'instance')}.`;
     samples = own.lines.map((_, i) => `line ${i + 1}`);
   } else {
@@ -227,11 +218,10 @@ function fillForm() {
   const datasets = new Map([...descriptions.values()].map(d => [d.dataset, d]));
   const groups = [['3 to 10 features', 3, 10], ['11 to 20 features', 11, 20], ['21 to 60 features', 21, 60],
     ['64 to 216 features', 64, 216]];
-  $('dataset').innerHTML = tag('option', { value: 'running-example' }, 'the running example of the paper')
-    + groups.map(([label, least, most]) => tag('optgroup', { label }, [...datasets.values()]
-      .filter(d => d.features >= least && d.features <= most)
-      .map(d => tag('option', { value: d.dataset }, `${d.dataset} · ${d.features} features, ${d.classes.length} classes`))
-      .join(''))).join('');
+  $('dataset').innerHTML = groups.map(([label, least, most]) => tag('optgroup', { label }, [...datasets.values()]
+    .filter(d => d.features >= least && d.features <= most)
+    .map(d => tag('option', { value: d.dataset }, `${d.dataset} · ${d.features} features, ${d.classes.length} classes`))
+    .join(''))).join('');
   $('dataset').value = asked.dataset;
   $('dataset').onchange = () => { asked.dataset = $('dataset').value; asked.sample = 1; form(); };
   $('sample').onchange = () => { asked.sample = Number($('sample').value); button(); };
@@ -298,7 +288,7 @@ function work(mine, hears) {
   worker.onerror = event => { if (run === mine) hear({ failed: event.message }); };
   worker.postMessage({
     call: 'start', module: program, instance: mine.text, budget: mine.budget,
-    order: Object.keys(ORDERS).indexOf(mine.choice.order), oracle: isExample(mine.choice) ? 0 : 1,
+    order: Object.keys(ORDERS).indexOf(mine.choice.order), oracle: 1,
   });
 }
 
@@ -333,12 +323,10 @@ function noRun(why) {
 
 /** The same run from a terminal. */
 function command({ choice, budget }) {
-  const file = isExample(choice) ? 'head -1 small/instances/fixed.jsonl'
-    : isOwn(choice) ? `sed -n ${choice.sample}p '${own.name.replaceAll("'", "'\\''")}'`
-      : `python3 scripts/ensembles.py ${ensemble(choice)} ${choice.sample}`;
+  const file = isOwn(choice) ? `sed -n ${choice.sample}p '${own.name.replaceAll("'", "'\\''")}'`
+    : `python3 scripts/ensembles.py ${ensemble(choice)} ${choice.sample}`;
   const order = choice.order === 'commitment' ? '' : `--order ${choice.order} `;
-  const oracle = isExample(choice) ? '' : '--oracle branch ';
-  return `${file} > sample.jsonl\ntarget/release/maximal-reasons ${order}${oracle}--budget ${budget} sample.jsonl`;
+  return `${file} > sample.jsonl\ntarget/release/maximal-reasons ${order}--oracle branch --budget ${budget} sample.jsonl`;
 }
 
 /** What the worker says. If it says nothing for two seconds, the run is at a long question. */

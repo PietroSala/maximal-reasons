@@ -21,6 +21,7 @@
       background: #fff; color: inherit; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .hint { color: var(--muted); font-size: 11.5px; margin: 5px 0 0; }
+  .hint a { color: var(--accent); }
   button { font: inherit; cursor: pointer; }
   button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, tr:focus-visible {
       outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -170,6 +171,8 @@
 <form id="f">
   <label for="dataset">Dataset</label>
   <select id="dataset"></select>
+  <p class="hint">These datasets are examples, with random forests and boosted trees already trained on them. To start
+    from a dataset of yours, <a href="../train/">train an ensemble on it</a>.</p>
   <div id="which">
     <div class="lab" id="l-kind">Ensemble</div>
     <div class="seg" id="kind" role="group" aria-labelledby="l-kind"></div>
@@ -224,8 +227,8 @@
 <section>
   <details id="o-reasons" open><summary>Maximal reasons</summary><div id="rout"></div></details>
   <details id="o-trees"><summary>Trees</summary><div id="tout"></div></details>
-  <p class="foot">The program of the paper runs in this page, on your computer: nothing is sent, and nothing is
-    installed. It gives the same runs as the command line, byte for byte, in some more time.</p>
+  <p class="foot">The program runs in this page, on your computer: nothing is sent, and nothing is installed. It gives
+    the same runs as the command line, byte for byte, in some more time.</p>
 </section>
 </main>
 <div id="tip" hidden></div>

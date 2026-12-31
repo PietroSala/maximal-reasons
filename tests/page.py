@@ -52,7 +52,6 @@ ORDERS = ("commitment", "renunciation", "drawn")
 
 # The runs chosen in the form: the ensemble, the sample, the order, the most nodes.
 CHOSEN = (
-    ("running-example", 1, "commitment", 100), ("running-example", 1, "drawn", 1000),
     ("iris.hard.3.20", 1, "commitment", 10000), ("iris.boosted.5.100", 4, "renunciation", 1000),
     ("haberman.soft.4.50", 2, "drawn", 100000), ("lupus.hard.3.20", 1, "commitment", 100000),
     ("pima.boosted.3.20", 1, "renunciation", 1000), ("pima.soft.5.100", 17, "commitment", 10000),
@@ -245,14 +244,11 @@ class Page:
 
     def choose(self, name, sample, order, budget):
         page = self.page
-        if name == "running-example":
-            page.select_option("#dataset", name)
-        else:
-            dataset, kind, depth, size = name.rsplit(".", 3)
-            page.select_option("#dataset", dataset)
-            for box, value in (("kind", kind), ("depth", depth), ("size", size)):
-                page.click(f'#{box} [data-v="{value}"]')
-            page.select_option("#sample", str(sample))
+        dataset, kind, depth, size = name.rsplit(".", 3)
+        page.select_option("#dataset", dataset)
+        for box, value in (("kind", kind), ("depth", depth), ("size", size)):
+            page.click(f'#{box} [data-v="{value}"]')
+        page.select_option("#sample", str(sample))
         page.evaluate("document.getElementById('g-options').open = true")
         page.check(f"input[name=order][value={order}]")
         page.select_option("#stop", str(budget))
@@ -296,9 +292,10 @@ def asked_in_the_page(page):
 
 
 def chosen_in_the_form(page):
+    assert page.page.locator("#dataset option").count() == 33
     for name, sample, order, budget in CHOSEN:
-        text, oracle = instance(name, sample), "enumerate" if name == "running-example" else "branch"
-        (line,), steps = command_line(text, order, oracle, budget, trace=True)
+        text = instance(name, sample)
+        (line,), steps = command_line(text, order, "branch", budget, trace=True)
         boxes, questions = history(line, steps)
         page.choose(name, sample, order, budget)
         page.rest()
